@@ -1,6 +1,6 @@
 # CI: 在 macOS、Ubuntu、Windows 上运行 Deno / Bun / Node 三端测试，验证跨运行时兼容性
 # 注意：tests/mod.test.ts 为 Anvil 集成测试（需本地 http://127.0.0.1:8545 节点），
-#       CI 仅运行单元测试（utils.test.ts + client-mod.test.ts）。
+#       CI 仅运行单元测试（utils.test.ts + client-mod.test.ts + relayer-exports.test.ts）。
 name: CI
 
 on:
@@ -26,7 +26,7 @@ jobs:
           deno-version: v2.9
 
       - name: Cache dependencies
-        run: deno cache src/mod.ts src/client/mod.ts tests/utils.test.ts tests/client-mod.test.ts 2>/dev/null || true
+        run: deno cache src/mod.ts src/client/mod.ts tests/utils.test.ts tests/client-mod.test.ts tests/relayer-exports.test.ts 2>/dev/null || true
 
       - name: Check
         run: deno check src/mod.ts src/client/mod.ts
@@ -35,7 +35,7 @@ jobs:
         run: deno lint
 
       - name: Test (Deno)
-        run: deno test -A --no-check tests/utils.test.ts tests/client-mod.test.ts
+        run: deno test -A --no-check tests/utils.test.ts tests/client-mod.test.ts tests/relayer-exports.test.ts
 
   test-macos:
     runs-on: macos-latest
@@ -47,10 +47,10 @@ jobs:
           deno-version: v2.9
 
       - name: Cache dependencies
-        run: deno cache src/mod.ts src/client/mod.ts tests/utils.test.ts tests/client-mod.test.ts 2>/dev/null || true
+        run: deno cache src/mod.ts src/client/mod.ts tests/utils.test.ts tests/client-mod.test.ts tests/relayer-exports.test.ts 2>/dev/null || true
 
       - name: Test (Deno, macOS)
-        run: deno test -A --no-check tests/utils.test.ts tests/client-mod.test.ts
+        run: deno test -A --no-check tests/utils.test.ts tests/client-mod.test.ts tests/relayer-exports.test.ts
 
   test-windows:
     runs-on: windows-latest
@@ -62,10 +62,10 @@ jobs:
           deno-version: v2.9
 
       - name: Cache dependencies
-        run: deno cache src/mod.ts src/client/mod.ts tests/utils.test.ts tests/client-mod.test.ts
+        run: deno cache src/mod.ts src/client/mod.ts tests/utils.test.ts tests/client-mod.test.ts tests/relayer-exports.test.ts
 
       - name: Test (Deno, Windows)
-        run: deno test -A --no-check tests/utils.test.ts tests/client-mod.test.ts
+        run: deno test -A --no-check tests/utils.test.ts tests/client-mod.test.ts tests/relayer-exports.test.ts
 
   # ─────────────────────────────────────────────────────────────
   # Bun 三平台测试
@@ -84,7 +84,7 @@ jobs:
         run: bun install
 
       - name: Test (Bun)
-        run: bun test tests/utils.test.ts tests/client-mod.test.ts
+        run: bun test tests/utils.test.ts tests/client-mod.test.ts tests/relayer-exports.test.ts
 
   test-macos-bun:
     runs-on: macos-latest
@@ -99,7 +99,7 @@ jobs:
         run: bun install
 
       - name: Test (Bun, macOS)
-        run: bun test tests/utils.test.ts tests/client-mod.test.ts
+        run: bun test tests/utils.test.ts tests/client-mod.test.ts tests/relayer-exports.test.ts
 
   test-windows-bun:
     runs-on: windows-latest
@@ -114,11 +114,11 @@ jobs:
         run: bun install
 
       - name: Test (Bun, Windows)
-        run: bun test tests/utils.test.ts tests/client-mod.test.ts
+        run: bun test tests/utils.test.ts tests/client-mod.test.ts tests/relayer-exports.test.ts
 
   # ─────────────────────────────────────────────────────────────
   # Node.js 三平台测试
-  # test:node 脚本：tsx --tsconfig tsconfig.json --test --test-force-exit tests/utils.test.ts tests/client-mod.test.ts
+  # test:node 脚本：tsx --tsconfig tsconfig.json --test --test-force-exit tests/utils.test.ts tests/client-mod.test.ts tests/relayer-exports.test.ts
   #   - tsx 作为 TypeScript loader，驱动 Node 原生 node:test runner
   #   - .npmrc 的 @jsr registry 别名让 npm install 解析 @dreamer/* 依赖
   # ─────────────────────────────────────────────────────────────

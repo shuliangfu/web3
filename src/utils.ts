@@ -788,3 +788,19 @@ export function encodeFunctionCall(
     );
   }
 }
+
+// ==================== viem 再导出（Relayer：EIP-712 验签、事件解码、账户） ====================
+// viem 只作为本包内部依赖；调用方从 @dreamer/web3 导入这些符号，无需直接依赖 viem。
+export {
+  decodeEventLog,
+  encodeFunctionData,
+  getAddress,
+  hashTypedData,
+  recoverTypedDataAddress,
+} from "viem";
+export type { Abi, Address, Hex } from "viem";
+export {
+  generatePrivateKey,
+  privateKeyToAccount,
+  signTypedData,
+} from "viem/accounts";

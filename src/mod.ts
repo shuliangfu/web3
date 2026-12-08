@@ -81,6 +81,34 @@ export type ExtendedTransactionReceipt = TransactionReceipt & {
 };
 
 /**
+ * waitForTransaction 的可选参数
+ */
+export interface WaitForTransactionOptions {
+  /**
+   * 等待超时（毫秒）。传入后，超时或等待失败时再查一次回执，
+   * 仍无回执则返回 `null`（不返回 `success: false` 的占位收据）。
+   */
+  timeout?: number;
+}
+
+/**
+ * 给 viem 交易收据补充 success / error 字段
+ */
+function toExtendedReceipt(
+  receipt: TransactionReceipt,
+): ExtendedTransactionReceipt {
+  return {
+    ...receipt,
+    success: receipt.status === "success"
+      ? true
+      : receipt.status === "reverted"
+      ? false
+      : undefined,
+    error: receipt.status === "reverted" ? "交易执行失败，已被回滚" : undefined,
+  };
+}
+
+/**
  * 合约配置接口
  */
 export interface ContractConfig {
@@ -507,36 +535,53 @@ export class Web3Client {
 
   /**
    * 等待交易确认
+   *
+   * 默认行为不变：等待失败时返回 `success: false` 的占位收据。
+   * 传入 `options.timeout` 时启用「无占位收据」模式（对齐 Relayer）：
+   * 超时或失败后用 `eth_getTransactionReceipt` 再查一次，仍没有回执则返回 `null`，
+   * 不会把「尚未确认」伪装成 `success: false`。
+   *
    * @param txHash 交易哈希
    * @param confirmations 确认数（默认 1）
-   * @returns 扩展的交易收据（包含 success 和 error 字段）
+   * @param options 可选；`timeout` 为等待超时（毫秒）
+   * @returns 扩展的交易收据（包含 success 和 error 字段）；启用 timeout 模式且无回执时为 null
    */
+  waitForTransaction(
+    txHash: string,
+    confirmations?: number,
+  ): Promise<ExtendedTransactionReceipt>;
+  waitForTransaction(
+    txHash: string,
+    confirmations: number | undefined,
+    options: WaitForTransactionOptions & { timeout: number },
+  ): Promise<ExtendedTransactionReceipt | null>;
   async waitForTransaction(
     txHash: string,
     confirmations: number = 1,
-  ): Promise<ExtendedTransactionReceipt> {
+    options?: WaitForTransactionOptions,
+  ): Promise<ExtendedTransactionReceipt | null> {
     const client = this.getPublicClient();
+    const timeoutMode = options?.timeout !== undefined;
     try {
       const receipt = await client.waitForTransactionReceipt({
         hash: txHash as Hash,
         confirmations,
+        ...(timeoutMode ? { timeout: options!.timeout } : {}),
       });
 
-      // 创建扩展的交易收据
-      const extendedReceipt: ExtendedTransactionReceipt = {
-        ...receipt,
-        success: receipt.status === "success"
-          ? true
-          : receipt.status === "reverted"
-          ? false
-          : undefined,
-        error: receipt.status === "reverted"
-          ? "交易执行失败，已被回滚"
-          : undefined,
-      };
-
-      return extendedReceipt;
+      return toExtendedReceipt(receipt);
     } catch (error) {
+      if (timeoutMode) {
+        // 超时/失败后再查一次回执；没有就返回 null
+        try {
+          const receipt = await client.getTransactionReceipt({
+            hash: txHash as Hash,
+          });
+          return receipt ? toExtendedReceipt(receipt) : null;
+        } catch {
+          return null;
+        }
+      }
       // 如果等待交易确认失败，返回包含错误信息的对象
       return {
         success: false,
@@ -2632,12 +2677,17 @@ export {
   bytesToHex,
   checkAddressChecksum,
   computeContractAddress,
+  decodeEventLog,
   encodeFunctionCall,
+  encodeFunctionData,
   formatAddress,
   fromWei,
+  generatePrivateKey,
   generateWallet,
+  getAddress,
   getCode,
   getFunctionSelector,
+  hashTypedData,
   hexToBytes,
   hexToNumber,
   isAddress,
@@ -2647,13 +2697,17 @@ export {
   numberToHex,
   padLeft,
   padRight,
+  privateKeyToAccount,
+  recoverTypedDataAddress,
   shortenAddress,
+  signTypedData,
   solidityKeccak256,
   stripHexPrefix,
   toChecksumAddress,
   toWei,
   Unit,
 } from "./utils.ts";
+export type { Abi, Address, Hex } from "./utils.ts";
 
 /**
  * Web3 管理器配置选项

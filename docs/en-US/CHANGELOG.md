@@ -8,6 +8,39 @@ and this project adheres to
 
 ---
 
+## [1.3.0] - 2026-12-08
+
+### Added
+
+- **Relayer helpers (viem re-exports)**: `@dreamer/web3` now formally exports
+  `hashTypedData`, `recoverTypedDataAddress`, `signTypedData` (private key +
+  typed data), `decodeEventLog`, `getAddress`, `encodeFunctionData` (by ABI),
+  `privateKeyToAccount`, `generatePrivateKey`, and the `Address` / `Hex` / `Abi`
+  types. These are thin re-exports of the bundled `viem@2.46.2`, so callers
+  (e.g. the MeYou Relayer) no longer need a direct `viem` dependency.
+- **`waitForTransaction` timeout mode**: new optional third argument
+  `{ timeout }` (`WaitForTransactionOptions`). When `timeout` (ms) is given and
+  the wait times out or fails, the receipt is looked up once more with
+  `eth_getTransactionReceipt`; if there is still no receipt the method returns
+  `null` instead of a placeholder `success: false` receipt. Without the option,
+  the previous behavior is unchanged.
+- **Tests**: new `tests/relayer-exports.test.ts` (19 cases) covering the new
+  exports (EIP-712 spec vector, Vault Deposit / Withdraw / Subscribe
+  sign-and-recover, Vault `Deposited` / `Withdrawn` / `Subscribed` decoding,
+  ABI encoding) and the `waitForTransaction` timeout mode via a local mock
+  JSON-RPC server. Added to the unit test tasks and the three-runtime CI.
+
+### Changed
+
+- **Dependencies**: `@dreamer/i18n` ^1.1.3, `@dreamer/runtime-adapter` ^1.2.4,
+  `@dreamer/test` ^1.2.5; `tsx` ^4.23.15.
+
+### Compatibility
+
+- Deno 2.9+ / Bun 1.3+ / Node.js 22+
+
+---
+
 ## [1.2.0] - 2026-07-23
 
 ### Added

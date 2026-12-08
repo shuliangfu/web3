@@ -4,16 +4,16 @@
 
 | 项目           | 值                                                                  |
 | -------------- | ------------------------------------------------------------------- |
-| **测试包版本** | `@dreamer/web3@1.2.0`                                              |
-| **测试命令**   | Deno: `deno test -A tests/utils.test.ts tests/client-mod.test.ts` · Bun: `bun test tests/utils.test.ts tests/client-mod.test.ts` · Node: `npm run test:node` |
+| **测试包版本** | `@dreamer/web3@1.3.0`                                              |
+| **测试命令**   | Deno: `deno test -A tests/utils.test.ts tests/client-mod.test.ts tests/relayer-exports.test.ts` · Bun: `bun test tests/utils.test.ts tests/client-mod.test.ts tests/relayer-exports.test.ts` · Node: `npm run test:node` |
 | **测试环境**   | Deno 2.9+ / Bun 1.3+ / Node.js 22+                                 |
-| **测试框架**   | `@dreamer/test@^1.2.3`                                             |
-| **总测试数**   | 61（Deno）/ 58（Bun）/ 58（Node）— 仅单元测试                      |
-| **通过数**     | 61 / 58 / 58                                                        |
+| **测试框架**   | `@dreamer/test@^1.2.5`                                             |
+| **总测试数**   | 81（Deno）/ 77（Bun）/ 77（Node）— 仅单元测试                      |
+| **通过数**     | 81 / 77 / 77                                                        |
 | **失败数**     | 0 / 0 / 0                                                           |
 
-> Deno test runner 将 3 条框架收尾步骤计入总数，故 Deno 显示 61、Bun/Node
-> 显示 58；三端业务 `it()` 用例一致，均为 0 失败。
+> Deno test runner 将框架收尾步骤计入总数，故 Deno 显示 81、Bun/Node
+> 显示 77；三端业务 `it()` 用例一致，均为 0 失败。
 >
 > **注意**：`tests/mod.test.ts` 为 Anvil 集成测试套件（需本地
 > `http://127.0.0.1:8545` 节点）。CI 不运行，可通过
@@ -25,6 +25,7 @@
 | -------------------- | ------ | --------------------------------------- |
 | `utils.test.ts`      | 33     | 地址/wei/格式化/工具函数                 |
 | `client-mod.test.ts` | 28     | 客户端 Web3Client（Mock `window.ethereum`） |
+| `relayer-exports.test.ts` | 20 | Relayer 所需 viem 再导出 + `waitForTransaction` 超时模式（mock JSON-RPC） |
 
 ### 测试文件列表（集成测试，不在 CI 中）
 

@@ -427,7 +427,8 @@ const contractAddress = computeContractAddress(
 #### 交易方法
 
 - `sendTransaction(options)`: 发送交易（需要私钥，服务端使用）
-- `waitForTransaction(txHash, confirmations?)`: 等待交易确认，返回交易收据
+- `waitForTransaction(txHash, confirmations?, { timeout }?)`: 等待交易确认，返回交易收据；
+  传入 `{ timeout }`（毫秒）时，超时/失败后再查一次回执，仍无回执返回 `null`
 - `getTransaction(txHash)`: 获取交易信息
 - `getTransactionReceipt(txHash)`: 获取交易收据
 - `estimateGas(options)`: 估算交易 gas 消耗
@@ -519,6 +520,28 @@ import { fromWei, isAddress, toWei } from "jsr:@dreamer/web3/mod";
 - `computeContractAddress(deployerAddress, nonce)`: 计算合约地址（CREATE）
 - `getFunctionSelector(functionSignature)`: 获取函数选择器
 - `encodeFunctionCall(functionSignature, args)`: 编码函数调用数据
+- `encodeFunctionData({ abi, functionName, args })`: 按 ABI 编码函数调用数据
+  （viem 再导出）
+- `decodeEventLog({ abi, data, topics })`: 解码事件日志（viem 再导出）
+
+#### 地址校验（viem 再导出）
+
+- `getAddress(address)`: 返回 EIP-55 校验和地址；校验和不合法时抛错
+
+#### EIP-712 与账户（viem 再导出）
+
+- `hashTypedData({ domain, types, primaryType, message })`: 计算 EIP-712
+  typed data 哈希
+- `signTypedData({ privateKey, domain, types, primaryType, message })`:
+  用私钥签名 typed data
+- `recoverTypedDataAddress({ domain, types, primaryType, message, signature })`:
+  从 typed data 签名恢复签名者地址
+- `generatePrivateKey()`: 生成随机私钥
+- `privateKeyToAccount(privateKey)`: 由私钥得到账户（`.address` 为地址）
+
+#### 类型
+
+- `Address`、`Hex`、`Abi`
 
 ---
 
@@ -621,8 +644,12 @@ const balance = await ethClient.getBalance("0x...");
 
 ## 变更日志
 
-**v1.1.1**（2026-03-14）：**变更** – ContractConfig 字段 `name` 更名为
-`contractName`（客户端与服务端）。详见 [CHANGELOG.md](./CHANGELOG.md)。
+**v1.3.0**（2026-12-08）：**新增** – 从 viem 再导出 Relayer 辅助函数：
+`hashTypedData`、`recoverTypedDataAddress`、`signTypedData`、`decodeEventLog`、
+`getAddress`、`encodeFunctionData`、`privateKeyToAccount`、
+`generatePrivateKey`，类型 `Address` / `Hex` / `Abi`；`waitForTransaction`
+新增可选 `{ timeout }` 模式，超时后仍无回执时返回 `null`（不再返回
+`success: false` 占位收据）。**变更** – 依赖升级。详见 [CHANGELOG.md](./CHANGELOG.md)。
 
 ---
 

@@ -7,6 +7,37 @@
 
 ---
 
+## [1.3.0] - 2026-12-08
+
+### 新增
+
+- **Relayer 辅助函数（viem 再导出）**：`@dreamer/web3` 正式导出
+  `hashTypedData`、`recoverTypedDataAddress`、`signTypedData`（私钥 + typed
+  data）、`decodeEventLog`、`getAddress`、`encodeFunctionData`（按 ABI）、
+  `privateKeyToAccount`、`generatePrivateKey`，以及 `Address` / `Hex` / `Abi`
+  类型。均为对本包内置 `viem@2.46.2` 的薄再导出，调用方（如 MeYou Relayer）
+  无需再直接依赖 `viem`。
+- **`waitForTransaction` 超时模式**：新增可选第三参数 `{ timeout }`
+  （`WaitForTransactionOptions`）。传入 `timeout`（毫秒）后，若等待超时或失败，
+  会用 `eth_getTransactionReceipt` 再查一次回执；仍无回执则返回 `null`，
+  不再返回 `success: false` 的占位收据。不传该参数时行为与之前一致。
+- **测试**：新增 `tests/relayer-exports.test.ts`（19 条），覆盖新导出
+  （EIP-712 规范向量、Vault Deposit / Withdraw / Subscribe 签名与恢复、
+  Vault `Deposited` / `Withdrawn` / `Subscribed` 解码、ABI 编码），以及通过
+  本地 mock JSON-RPC 验证的 `waitForTransaction` 超时模式。已加入单元测试任务
+  与三端 CI。
+
+### 变更
+
+- **依赖**：`@dreamer/i18n` ^1.1.3、`@dreamer/runtime-adapter` ^1.2.4、
+  `@dreamer/test` ^1.2.5；`tsx` ^4.23.15。
+
+### 兼容性
+
+- Deno 2.9+ / Bun 1.3+ / Node.js 22+
+
+---
+
 ## [1.2.0] - 2026-07-23
 
 ### 新增

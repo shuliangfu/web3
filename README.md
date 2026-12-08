@@ -363,7 +363,7 @@ const contractAddress = computeContractAddress(
 **Accounts**: `getBalance(address)`, `getBalances(addresses)`,
 `getTransactionCount(address)`\
 **Transactions**: `sendTransaction(options)`,
-`waitForTransaction(txHash, confirmations?)`, `getTransaction(txHash)`,
+`waitForTransaction(txHash, confirmations?, { timeout }?)`, `getTransaction(txHash)`,
 `getTransactionReceipt(txHash)`, `estimateGas(options)`, `getGasPrice()`,
 `getGasLimit(blockNumber?)`, `getFeeData()`\
 **Blocks**: `getBlock(blockNumber?)`,
@@ -389,7 +389,15 @@ const contractAddress = computeContractAddress(
 **Hex**: `hexToBytes()`, `bytesToHex()`, `hexToNumber()`, `numberToHex()`,
 `stripHexPrefix()`, `addHexPrefix()`, `padLeft()`, `padRight()`\
 **Contract**: `getCode(address, rpcUrl?)`, `computeContractAddress()`,
-`getFunctionSelector()`, `encodeFunctionCall()`
+`getFunctionSelector()`, `encodeFunctionCall()`, `encodeFunctionData()` (by
+ABI), `decodeEventLog()`\
+**Address (viem)**: `getAddress()` (EIP-55 checksum, throws on invalid
+checksum)\
+**EIP-712**: `hashTypedData()`, `signTypedData({ privateKey, ... })`,
+`recoverTypedDataAddress()`\
+**Accounts**: `generateWallet()`, `generatePrivateKey()`,
+`privateKeyToAccount(privateKey)`\
+**Types**: `Address`, `Hex`, `Abi`
 
 ---
 
@@ -488,8 +496,13 @@ const balance = await ethClient.getBalance("0x...");
 
 ## Changelog
 
-**v1.1.1** (2026-03-14): **Changed** – ContractConfig field `name` renamed to
-`contractName` (client and server). See
+**v1.3.0** (2026-12-08): **Added** – Relayer helpers re-exported from viem:
+`hashTypedData`, `recoverTypedDataAddress`, `signTypedData`, `decodeEventLog`,
+`getAddress`, `encodeFunctionData`, `privateKeyToAccount`,
+`generatePrivateKey`, types `Address` / `Hex` / `Abi`; `waitForTransaction`
+optional `{ timeout }` mode returns `null` (no placeholder `success: false`
+receipt) when no receipt exists after the timeout. **Changed** – dependency
+bumps. See
 [docs/en-US/CHANGELOG.md](./docs/en-US/CHANGELOG.md).
 
 ---

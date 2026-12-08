@@ -4,16 +4,16 @@
 
 | Item                | Value                                                                  |
 | ------------------- | --------------------------------------------------------------------- |
-| **Package version** | `@dreamer/web3@1.2.0`                                                 |
-| **Command**         | Deno: `deno test -A tests/utils.test.ts tests/client-mod.test.ts` · Bun: `bun test tests/utils.test.ts tests/client-mod.test.ts` · Node: `npm run test:node` |
+| **Package version** | `@dreamer/web3@1.3.0`                                                 |
+| **Command**         | Deno: `deno test -A tests/utils.test.ts tests/client-mod.test.ts tests/relayer-exports.test.ts` · Bun: `bun test tests/utils.test.ts tests/client-mod.test.ts tests/relayer-exports.test.ts` · Node: `npm run test:node` |
 | **Environment**     | Deno 2.9+ / Bun 1.3+ / Node.js 22+                                    |
-| **Test framework**  | `@dreamer/test@^1.2.3`                                                |
-| **Total tests**     | 61 (Deno) / 58 (Bun) / 58 (Node) — unit tests only                   |
-| **Passed**          | 61 / 58 / 58                                                          |
+| **Test framework**  | `@dreamer/test@^1.2.5`                                                |
+| **Total tests**     | 81 (Deno) / 77 (Bun) / 77 (Node) — unit tests only                   |
+| **Passed**          | 81 / 77 / 77                                                          |
 | **Failed**          | 0 / 0 / 0                                                             |
 
-> The Deno test runner counts 3 framework teardown steps in the total, so Deno
-> reports 61 while Bun/Node report 58; the business `it()` cases are identical
+> The Deno test runner counts framework teardown steps in the total, so Deno
+> reports 81 while Bun/Node report 77; the business `it()` cases are identical
 > across runtimes, all with 0 failures.
 >
 > **Note**: `tests/mod.test.ts` is an Anvil integration suite (requires a local
@@ -26,6 +26,7 @@
 | -------------------- | ----- | ------------------------------------- |
 | `utils.test.ts`      | 33    | Address/wei/format/utility functions  |
 | `client-mod.test.ts` | 28    | Client Web3Client (mock `window.ethereum`) |
+| `relayer-exports.test.ts` | 20 | Relayer viem re-exports + `waitForTransaction` timeout mode (mock JSON-RPC) |
 
 ### Test Files (integration, not in CI)
 
