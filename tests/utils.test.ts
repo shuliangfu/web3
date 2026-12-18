@@ -3,6 +3,7 @@
  */
 
 import { describe, expect, it } from "@dreamer/test";
+import { dispatchNonce } from "../src/utils.ts";
 import {
   addHexPrefix,
   bytesToHex,
@@ -284,5 +285,66 @@ describe("Web3 Utils", () => {
         console.warn("无法获取合约代码:", error);
       }
     });
+  });
+});
+
+describe("连续交易的 nonce", () => {
+  const addr = (n: number) => `0x${n.toString(16).padStart(40, "0")}`;
+
+  it("链上计数不涨时，下一笔用本进程的下一号", async () => {
+    const used: number[] = [];
+    const read = () => Promise.resolve(102);
+    const send = (nonce: number) => {
+      used.push(nonce);
+      return Promise.resolve("0x" + nonce);
+    };
+    const who = addr(1);
+    await dispatchNonce(who, read, send);
+    await dispatchNonce(who, read, send);
+    await dispatchNonce(who, read, send);
+    expect(used).toEqual([102, 103, 104]);
+  });
+
+  it("节点说 nonce too low 时改用它给的下一笔", async () => {
+    const used: number[] = [];
+    let first = true;
+    const hash = await dispatchNonce(
+      addr(2),
+      () => Promise.resolve(102),
+      (nonce) => {
+        used.push(nonce);
+        if (first) {
+          first = false;
+          const error = new Error("Missing or invalid parameters.");
+          (error as Error & { details?: string }).details =
+            "nonce too low: next nonce 103, tx nonce 102";
+          throw error;
+        }
+        return Promise.resolve("ok");
+      },
+    );
+    expect(used).toEqual([102, 103]);
+    expect(hash).toBe("ok");
+  });
+
+  it("别的错误不重试，预占的 nonce 会还回去", async () => {
+    const used: number[] = [];
+    const who = addr(3);
+    try {
+      await dispatchNonce(who, () => Promise.resolve(7), (nonce) => {
+        used.push(nonce);
+        throw new Error("execution reverted");
+      });
+      expect(true).toBe(false);
+    } catch (error) {
+      expect(error instanceof Error ? error.message : "").toBe(
+        "execution reverted",
+      );
+    }
+    await dispatchNonce(who, () => Promise.resolve(7), (nonce) => {
+      used.push(nonce);
+      return Promise.resolve("ok");
+    });
+    expect(used).toEqual([7, 7]);
   });
 });

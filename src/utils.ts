@@ -35,6 +35,101 @@ export function getErrorMessage(err: unknown): string {
   return err instanceof Error ? err.message : String(err);
 }
 
+const sendNonceNext = new Map<string, number>();
+const sendNonceTail = new Map<string, Promise<void>>();
+
+function nonceKey(address: string): string {
+  return address.toLowerCase();
+}
+
+/** 同一地址的发送排队。上一笔失败后下一笔仍要继续。 */
+export function lockSendNonce<T>(
+  address: string,
+  task: () => Promise<T>,
+): Promise<T> {
+  const key = nonceKey(address);
+  const tail = sendNonceTail.get(key) ?? Promise.resolve();
+  const run = tail.then(task);
+  sendNonceTail.set(key, run.then(() => undefined, () => undefined));
+  return run;
+}
+
+/**
+ * 公共节点的 pending nonce 经常落后于本进程刚发出去的交易。
+ * 用 max(链上值, 本进程下一笔)。
+ */
+export function takeSendNonce(address: string, chainNonce: number): number {
+  const key = nonceKey(address);
+  const held = sendNonceNext.get(key);
+  const nonce = held === undefined ? chainNonce : Math.max(chainNonce, held);
+  sendNonceNext.set(key, nonce + 1);
+  return nonce;
+}
+
+/** 这笔没被节点收下时，把预占的 nonce 还回去。 */
+export function undoSendNonce(address: string, nonce: number): void {
+  const key = nonceKey(address);
+  if (sendNonceNext.get(key) === nonce + 1) sendNonceNext.set(key, nonce);
+}
+
+export function rememberSendNonce(address: string, nextNonce: number): void {
+  const key = nonceKey(address);
+  const held = sendNonceNext.get(key);
+  if (held === undefined || nextNonce > held) sendNonceNext.set(key, nextNonce);
+}
+
+/** viem 把节点原文放在 details / cause，不在 message 里。 */
+export function errorText(err: unknown, depth = 0): string {
+  if (depth > 5 || err == null) return "";
+  if (typeof err !== "object") return String(err);
+  const record = err as Record<string, unknown>;
+  const parts: string[] = [];
+  if (typeof record.message === "string") parts.push(record.message);
+  if (typeof record.shortMessage === "string") parts.push(record.shortMessage);
+  if (typeof record.details === "string") parts.push(record.details);
+  if (record.cause) parts.push(errorText(record.cause, depth + 1));
+  return parts.join("\n");
+}
+
+/** 节点拒绝时给出的下一笔 nonce。没有就是别的错误。 */
+export function readTooLowNonce(text: string): number | undefined {
+  const matched = text.match(/next nonce\s+(\d+)/i) ??
+    text.match(/expected nonce to be\s+(\d+)/i) ??
+    text.match(/state:\s*(\d+)/i);
+  if (!matched) return undefined;
+  const value = Number(matched[1]);
+  return Number.isFinite(value) ? value : undefined;
+}
+
+/**
+ * 连续发交易时分配 nonce。链上计数偏旧就沿用本进程的值。
+ * 节点回 nonce too low 时，改用它给的下一笔再发，最多三次。
+ */
+export async function dispatchNonce<T>(
+  address: string,
+  readChainNonce: () => Promise<number>,
+  send: (nonce: number) => Promise<T>,
+): Promise<T> {
+  return await lockSendNonce(address, async () => {
+    let chain = await readChainNonce();
+    let last: unknown;
+    for (let attempt = 0; attempt < 3; attempt++) {
+      const nonce = takeSendNonce(address, chain);
+      try {
+        return await send(nonce);
+      } catch (error) {
+        last = error;
+        const hinted = readTooLowNonce(errorText(error));
+        undoSendNonce(address, nonce);
+        if (hinted === undefined) throw error;
+        rememberSendNonce(address, hinted);
+        chain = hinted;
+      }
+    }
+    throw last;
+  });
+}
+
 /**
  * 将 ABI  shaped 的值断言为 viem 的 Abi 类型（边界处集中断言，避免业务逻辑中多处 as unknown as Abi）
  * @param v 已解析或可传给 viem 的 ABI 值（如 [matched]、abiSource、parseAbi 结果等）
@@ -796,6 +891,7 @@ export {
   encodeFunctionData,
   getAddress,
   hashTypedData,
+  recoverAddress,
   recoverTypedDataAddress,
 } from "viem";
 export type { Abi, Address, Hex } from "viem";

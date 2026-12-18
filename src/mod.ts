@@ -34,9 +34,11 @@ import { privateKeyToAccount } from "viem/accounts";
 // 内部工具（不对外 re-export）
 import {
   asViemAbi,
+  dispatchNonce,
   findMatchingFunction,
   formatAddressArgs,
   getErrorMessage,
+  rememberSendNonce,
 } from "./utils.ts";
 // 内部合约代理（不通过 exports 暴露）
 import type { ServiceContainer } from "@dreamer/service";
@@ -428,6 +430,26 @@ export class Web3Client {
     }
   }
 
+  /** pending 计数。公共节点不认 pending 时退回 latest。 */
+  private async pendingNonce(address: string): Promise<number> {
+    const client = this.getPublicClient();
+    try {
+      return Number(
+        await client.getTransactionCount({
+          address: address as Address,
+          blockTag: "pending",
+        }),
+      );
+    } catch {
+      return Number(
+        await client.getTransactionCount({
+          address: address as Address,
+          blockTag: "latest",
+        }),
+      );
+    }
+  }
+
   /**
    * 发送交易（服务端版本，使用 sendRawTransaction）
    * @param options 交易选项
@@ -450,12 +472,6 @@ export class Web3Client {
 
       // 获取链 ID（用于 EIP-155 签名）
       const chainId = await client.getChainId();
-
-      // 获取 nonce（如果未提供）
-      let nonce = options.nonce;
-      if (nonce === undefined) {
-        nonce = await this.getTransactionCount(account.address);
-      }
 
       // 获取 gas 价格（如果未提供）
       let gasPrice: bigint | undefined;
@@ -501,7 +517,6 @@ export class Web3Client {
         value: options.value ? BigInt(options.value.toString()) : undefined,
         data: options.data as Hex | undefined,
         gas: options.gasLimit ? BigInt(options.gasLimit.toString()) : undefined,
-        nonce,
         chainId,
       };
 
@@ -515,15 +530,27 @@ export class Web3Client {
         transaction.gasPrice = gasPrice;
       }
 
-      // 使用账户签名交易
-      const signedTransaction = await account.signTransaction(transaction);
+      const sendSigned = async (nonce: number): Promise<string> => {
+        const signedTransaction = await account.signTransaction({
+          ...transaction,
+          nonce,
+        });
+        return await client.sendRawTransaction({
+          serializedTransaction: signedTransaction,
+        });
+      };
 
-      // 使用 sendRawTransaction 发送已签名的交易（通过 PublicClient）
-      const hash = await client.sendRawTransaction({
-        serializedTransaction: signedTransaction,
-      });
-
-      return hash;
+      // 调用方指定了 nonce 就按它发，并让后续自动分配接在后面
+      if (options.nonce !== undefined) {
+        const hash = await sendSigned(options.nonce);
+        rememberSendNonce(account.address, options.nonce + 1);
+        return hash;
+      }
+      return await dispatchNonce(
+        account.address,
+        () => this.pendingNonce(account.address),
+        sendSigned,
+      );
     } catch (error) {
       throw new Error(
         $tr("errors.sendTransactionFailed", {
@@ -680,9 +707,6 @@ export class Web3Client {
       // 获取链 ID（用于 EIP-155 签名）
       const chainId = await client.getChainId();
 
-      // 获取 nonce
-      const nonce = await this.getTransactionCount(account.address);
-
       // 地址与 args 中的地址统一格式化为校验和
       const formattedAddress = getAddress(contractAddress) as Address;
       const formattedArgs = formatAddressArgs(options.args) ?? options.args;
@@ -765,7 +789,6 @@ export class Web3Client {
         data: data as Hex,
         value: options.value ? BigInt(options.value.toString()) : undefined,
         gas: gasLimit,
-        nonce,
         chainId,
       };
 
@@ -779,13 +802,19 @@ export class Web3Client {
         transaction.gasPrice = gasPrice;
       }
 
-      // 使用账户签名交易
-      const signedTransaction = await account.signTransaction(transaction);
-
-      // 使用 sendRawTransaction 发送已签名的交易（通过 PublicClient）
-      const hash = await client.sendRawTransaction({
-        serializedTransaction: signedTransaction,
-      });
+      const hash = await dispatchNonce(
+        account.address,
+        () => this.pendingNonce(account.address),
+        async (nonce) => {
+          const signedTransaction = await account.signTransaction({
+            ...transaction,
+            nonce,
+          });
+          return await client.sendRawTransaction({
+            serializedTransaction: signedTransaction,
+          });
+        },
+      );
 
       // 如果不需要等待确认，直接返回交易哈希
       if (!waitForConfirmation) {
@@ -2698,6 +2727,7 @@ export {
   padLeft,
   padRight,
   privateKeyToAccount,
+  recoverAddress,
   recoverTypedDataAddress,
   shortenAddress,
   signTypedData,
