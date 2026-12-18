@@ -496,13 +496,9 @@ const balance = await ethClient.getBalance("0x...");
 
 ## Changelog
 
-**v1.3.0** (2026-12-08): **Added** – Relayer helpers re-exported from viem:
-`hashTypedData`, `recoverTypedDataAddress`, `signTypedData`, `decodeEventLog`,
-`getAddress`, `encodeFunctionData`, `privateKeyToAccount`,
-`generatePrivateKey`, types `Address` / `Hex` / `Abi`; `waitForTransaction`
-optional `{ timeout }` mode returns `null` (no placeholder `success: false`
-receipt) when no receipt exists after the timeout. **Changed** – dependency
-bumps. See
+**v1.3.1** (2026-12-18): **Fixed** – back-to-back `sendTransaction` /
+`callContract` calls keep a local nonce, and a `nonce too low` reply is resent
+with the nonce the node asked for. See
 [docs/en-US/CHANGELOG.md](./docs/en-US/CHANGELOG.md).
 
 ---

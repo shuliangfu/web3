@@ -644,12 +644,9 @@ const balance = await ethClient.getBalance("0x...");
 
 ## 变更日志
 
-**v1.3.0**（2026-12-08）：**新增** – 从 viem 再导出 Relayer 辅助函数：
-`hashTypedData`、`recoverTypedDataAddress`、`signTypedData`、`decodeEventLog`、
-`getAddress`、`encodeFunctionData`、`privateKeyToAccount`、
-`generatePrivateKey`，类型 `Address` / `Hex` / `Abi`；`waitForTransaction`
-新增可选 `{ timeout }` 模式，超时后仍无回执时返回 `null`（不再返回
-`success: false` 占位收据）。**变更** – 依赖升级。详见 [CHANGELOG.md](./CHANGELOG.md)。
+**v1.3.1**（2026-12-18）：**修复** – 连续的 `sendTransaction` / `callContract`
+在本进程记下 nonce。节点返回 `nonce too low` 时，改用它给出的 nonce 再发。详见
+[CHANGELOG.md](./CHANGELOG.md)。
 
 ---
 

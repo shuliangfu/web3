@@ -8,6 +8,16 @@ and this project adheres to
 
 ---
 
+## [1.3.1] - 2026-12-18
+
+### Fixed
+
+- **Nonce**: `sendTransaction` and `callContract` remember the next nonce for
+  that account in this process. A public RPC can still return a stale
+  transaction count after it has accepted a transaction. The next send uses the
+  higher of the chain value and the local value. A `nonce too low` reply is
+  resent with the nonce the node asked for.
+
 ## [1.3.0] - 2026-12-08
 
 ### Added
@@ -26,9 +36,9 @@ and this project adheres to
   the previous behavior is unchanged.
 - **Tests**: new `tests/relayer-exports.test.ts` (19 cases) covering the new
   exports (EIP-712 spec vector, Vault Deposit / Withdraw / Subscribe
-  sign-and-recover, Vault `Deposited` / `Withdrawn` / `Subscribed` decoding,
-  ABI encoding) and the `waitForTransaction` timeout mode via a local mock
-  JSON-RPC server. Added to the unit test tasks and the three-runtime CI.
+  sign-and-recover, Vault `Deposited` / `Withdrawn` / `Subscribed` decoding, ABI
+  encoding) and the `waitForTransaction` timeout mode via a local mock JSON-RPC
+  server. Added to the unit test tasks and the three-runtime CI.
 
 ### Changed
 
@@ -48,8 +58,8 @@ and this project adheres to
 - **Node.js compatibility**: web3 now runs on Node 22+. `src/` uses `viem` (pure
   JS, runtime-agnostic) plus cross-runtime Web APIs; no `Deno.*` usages.
 - **Node.js test infra**: Added `tsconfig.json`, `ci.yml` (9-job: 3 Deno v2.9 +
-  3 Bun + 3 Node 22); `test:node` driven by `tsx --test --test-force-exit`.
-  CI runs unit tests only (`utils.test.ts` + `client-mod.test.ts`); the
+  3 Bun + 3 Node 22); `test:node` driven by `tsx --test --test-force-exit`. CI
+  runs unit tests only (`utils.test.ts` + `client-mod.test.ts`); the
   `mod.test.ts` integration suite requires a local Anvil node
   (`http://127.0.0.1:8545`) and is available via `deno task test:integration`.
 
@@ -62,8 +72,8 @@ and this project adheres to
   casts on `setTimeout` assignments.
 - **Dependencies**: `@dreamer/i18n` ^1.1.2, `@dreamer/runtime-adapter` ^1.2.2,
   `@dreamer/service` ^1.1.0, `@dreamer/test` ^1.2.3.
-- **deno.json**: Added `minimumDependencyAge: 0`; split `test` task into
-  `test` (unit) and `test:integration` (Anvil).
+- **deno.json**: Added `minimumDependencyAge: 0`; split `test` task into `test`
+  (unit) and `test:integration` (Anvil).
 - **.gitignore**: Added `package-lock.json`.
 
 ### Compatibility

@@ -7,6 +7,14 @@
 
 ---
 
+## [1.3.1] - 2026-12-18
+
+### 修复
+
+- **Nonce**：`sendTransaction` 和 `callContract` 在本进程里记下该账户的下一笔
+  nonce。公共节点收下交易后，仍可能返回过期的交易计数。下一笔取链上值和本进程值里
+  较大的那个。节点返回 `nonce too low` 时，改用它给出的 nonce 再发。
+
 ## [1.3.0] - 2026-12-08
 
 ### 新增
@@ -21,11 +29,10 @@
   （`WaitForTransactionOptions`）。传入 `timeout`（毫秒）后，若等待超时或失败，
   会用 `eth_getTransactionReceipt` 再查一次回执；仍无回执则返回 `null`，
   不再返回 `success: false` 的占位收据。不传该参数时行为与之前一致。
-- **测试**：新增 `tests/relayer-exports.test.ts`（19 条），覆盖新导出
-  （EIP-712 规范向量、Vault Deposit / Withdraw / Subscribe 签名与恢复、
-  Vault `Deposited` / `Withdrawn` / `Subscribed` 解码、ABI 编码），以及通过
-  本地 mock JSON-RPC 验证的 `waitForTransaction` 超时模式。已加入单元测试任务
-  与三端 CI。
+- **测试**：新增 `tests/relayer-exports.test.ts`（19 条），覆盖新导出 （EIP-712
+  规范向量、Vault Deposit / Withdraw / Subscribe 签名与恢复、 Vault `Deposited`
+  / `Withdrawn` / `Subscribed` 解码、ABI 编码），以及通过 本地 mock JSON-RPC
+  验证的 `waitForTransaction` 超时模式。已加入单元测试任务 与三端 CI。
 
 ### 变更
 
@@ -44,9 +51,9 @@
 
 - **Node.js 兼容**：web3 现可在 Node 22+ 运行。`src/` 使用 `viem`（纯 JS、
   运行时无关）加跨运行时 Web API，无 `Deno.*` 调用。
-- **Node.js 测试基建**：新增 `tsconfig.json`、`ci.yml`（9-job：3 Deno v2.9 +
-  3 Bun + 3 Node 22），`test:node` 由 `tsx --test --test-force-exit` 驱动。
-  CI 仅运行单元测试（`utils.test.ts` + `client-mod.test.ts`）；`mod.test.ts`
+- **Node.js 测试基建**：新增 `tsconfig.json`、`ci.yml`（9-job：3 Deno v2.9 + 3
+  Bun + 3 Node 22），`test:node` 由 `tsx --test --test-force-exit` 驱动。 CI
+  仅运行单元测试（`utils.test.ts` + `client-mod.test.ts`）；`mod.test.ts`
   集成测试套件需本地 Anvil 节点（`http://127.0.0.1:8545`），可通过
   `deno task test:integration` 运行。
 
@@ -59,8 +66,8 @@
   `as unknown as number` 强转。
 - **依赖**：`@dreamer/i18n` ^1.1.2、`@dreamer/runtime-adapter` ^1.2.2、
   `@dreamer/service` ^1.1.0、`@dreamer/test` ^1.2.3。
-- **deno.json**：新增 `minimumDependencyAge: 0`；`test` 拆分为 `test`（单元）
-  与 `test:integration`（Anvil）。
+- **deno.json**：新增 `minimumDependencyAge: 0`；`test` 拆分为 `test`（单元） 与
+  `test:integration`（Anvil）。
 - **.gitignore**：新增 `package-lock.json`。
 
 ### 兼容性

@@ -1,6 +1,6 @@
 {
   "name": "@dreamer/web3",
-  "version": "1.3.0",
+  "version": "1.3.1",
   "description": "Web3 (EVM) utilities for Deno/Bun/Node.",
   "type": "module",
   "license": "Apache-2.0",
